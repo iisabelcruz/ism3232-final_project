@@ -137,3 +137,47 @@ def reject_request(db_file, number):
 def all_claims(db_file):
     """Return every claim, in ID order."""
     return query_all(db_file, "SELECT * FROM claims ORDER BY claim_id")
+
+
+def status_report(db_file):
+    """Return how many claims, and how many billed dollars, each status has."""
+    sql = (
+        "SELECT status, COUNT(*) AS claims, SUM(total_billed) AS billed "
+        "FROM claims GROUP BY status ORDER BY status"
+    )
+    return query_all(db_file, sql)
+
+
+def claim_ids(db_file):
+    """Return every claim ID, in order, for the dropdown on the Staff tab."""
+    rows = query_all(db_file, "SELECT claim_id FROM claims ORDER BY claim_id")
+    ids = []
+    for row in rows:
+        ids.append(row["claim_id"])
+    return ids
+
+
+def set_paid_amount(db_file, claim_id, paid_amount):
+    """Record the amount paid on one claim. Return a sentence about what happened."""
+    claim = find_claim(db_file, claim_id)
+    if claim is None:
+        return f"There is no claim {claim_id}."
+    if paid_amount < 0 or paid_amount > claim["total_billed"]:
+        return f"The paid amount must be between 0 and {claim['total_billed']:,.2f}."
+    change(
+        db_file,
+        "UPDATE claims SET paid_amount = ? WHERE claim_id = ?",
+        (paid_amount, claim_id),
+    )
+    return f"Claim {claim_id} now shows {paid_amount:,.2f} paid."
+
+
+def reset_database(db_file):
+    """Delete all three tables, then build them again from schema.sql."""
+    conn = sqlite3.connect(db_file)
+    conn.execute("DROP TABLE IF EXISTS change_requests")
+    conn.execute("DROP TABLE IF EXISTS denials")
+    conn.execute("DROP TABLE IF EXISTS claims")
+    conn.commit()
+    conn.close()
+    create_tables(db_file)

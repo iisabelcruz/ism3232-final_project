@@ -1,5 +1,5 @@
 import database
-from agent import HANDOFF_REPLY, NO_ANSWER, STUCK_REPLY, SupportChatbot
+from agent import HANDOFF_REPLY, NO_ANSWER, STUCK_REPLY, WITHHELD, SupportChatbot
 from fake_model import FakeModel
 from fallback_model import FallbackModel
 from keyword_model import KeywordModel
@@ -72,9 +72,16 @@ def test_handoff_message_never_reaches_the_model(tmp_path):
         bot.respond("Patient SSN is 123-45-6789, can you look it up?") == HANDOFF_REPLY
     )
     assert model.histories == []
-    assert bot.history == []
+    assert bot.history[0]["content"] == WITHHELD
+    assert "123-45-6789" not in str(bot.history)
     bot.respond("hello")
     assert "123-45-6789" not in str(model.histories)
+
+
+def test_handoff_reply_offers_a_human_agent(tmp_path):
+    bot = make_bot(tmp_path, FakeModel([]))
+    bot.respond("What was the diagnosis?")
+    assert "human agent" in bot.history[-1]["content"]
 
 
 def test_every_handoff_rule_hands_off(tmp_path):

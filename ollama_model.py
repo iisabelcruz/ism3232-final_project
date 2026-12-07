@@ -13,16 +13,30 @@ class OllamaModel:
         """Remember which Ollama model to ask."""
         self.model_name = model_name
 
+    def reply(self, instructions, history):
+        """Return the model's plain-text answer, or None if the model is not running."""
+        messages = [{"role": "system", "content": instructions}] + history
+        try:
+            response = chat(model=self.model_name, messages=messages)
+        except ConnectionError:
+            return None
+        except ResponseError:
+            return None
+        return response.message.content
+
     def tool_messages(self, message):
         """Turn one tool entry from the history into the two messages Ollama expects."""
         call = {
-            "function": {"name": message["name"], "arguments": message["arguments"]}
+            "function": {
+                "name": message["tool_name"],
+                "arguments": message["arguments"],
+            }
         }
         return [
             {"role": "assistant", "content": "", "tool_calls": [call]},
             {
                 "role": "tool",
-                "tool_name": message["name"],
+                "tool_name": message["tool_name"],
                 "content": message["content"],
             },
         ]
