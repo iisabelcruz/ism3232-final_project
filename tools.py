@@ -32,7 +32,7 @@ class CoralBayTools:
         """Look up one claim: its payer, service line, amounts, status and denial.
 
         Args:
-            claim_id: The claim ID, like C1002.
+            claim_id: The claim ID the analyst typed. Never guess one.
         """
         for word in claim_id.upper().split():
             claim = database.find_claim(self.db_file, word.strip("?.!,#"))
@@ -63,7 +63,7 @@ class CoralBayTools:
         """Ask the revenue cycle manager to write off one claim. The manager must approve it.
 
         Args:
-            claim_id: The claim ID, like C1002.
+            claim_id: The claim ID the analyst typed. Never guess one.
         """
         claim_id = claim_id.upper()
         claim = database.find_claim(self.db_file, claim_id)
@@ -90,7 +90,7 @@ class CoralBayTools:
         """Check what the manager decided about one write-off request.
 
         Args:
-            number: The request number, like 3.
+            number: The request number the analyst typed. Never guess one.
         """
         try:
             request = database.find_request(self.db_file, int(number))
